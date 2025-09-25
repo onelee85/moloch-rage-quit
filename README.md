@@ -1,125 +1,114 @@
-# 🏗 Scaffold-ETH 2
+## 项目描述
 
-<h4 align="center">
-  <a href="https://docs.scaffoldeth.io">Documentation</a> |
-  <a href="https://scaffoldeth.io">Website</a>
-</h4>
+您是一个知名 DAO 的主要贡献者，该 DAO 向该领域的建设者分发 ETH。最近有一个提案要资助一组过去记录不佳的黑客团队。您投票反对该提案，但 DAO 的大多数成员投票支持。现在您对 DAO 感到有些失望，但没有正式退出的方式。
 
-🧪 An open-source, up-to-date toolkit for building decentralized applications (dapps) on the Ethereum blockchain. It's designed to make it easier for developers to create and deploy smart contracts and build user interfaces that interact with those contracts.
+### 挑战描述
 
-⚙️ Built using NextJS, RainbowKit, Foundry, Wagmi, Viem, and Typescript.
+您决定在启动下一个 DAO 时创建一个 Rage Quit（愤怒退出）功能。
 
-- ✅ **Contract Hot Reload**: Your frontend auto-adapts to your smart contract as you edit it.
-- 🪝 **[Custom hooks](https://docs.scaffoldeth.io/hooks/)**: Collection of React hooks wrapper around [wagmi](https://wagmi.sh/) to simplify interactions with smart contracts with typescript autocompletion.
-- 🧱 [**Components**](https://docs.scaffoldeth.io/components/): Collection of common web3 components to quickly build your frontend.
-- 🔥 **Burner Wallet & Local Faucet**: Quickly test your application with a burner wallet and local faucet.
-- 🔐 **Integration with Wallet Providers**: Connect to different wallet providers and interact with the Ethereum network.
+Rage Quit 简单来说意味着成员可以离开 DAO 而不留下他们在金库中的份额。通过在 DAO 合约中包含 Rage Quit 机制，可以降低成为成员的门槛，因为如果 DAO 随时间改变方向，人们不会感到被锁定。DAO 的每个成员在成为成员时都会被分配一定数量的股份。这些股份将使他们有权获得 DAO 的一定比例的 ETH 持有量。
 
-![Debug Contracts tab](https://github.com/scaffold-eth/scaffold-eth-2/assets/55535804/b237af0c-5027-4849-a5c1-2e31495cccb1)
+```
+(成员股份 / 总股份) × DAO ETH 余额 = 成员的 ETH 份额
+```
 
-## Requirements
+您的挑战从 `packages/foundry/MolochRageQuit.sol` 开始
 
-Before you begin, you need to install the following tools:
+## 技术栈
+
+### 智能合约 (Foundry)
+
+- Solidity ^0.8.20
+- Foundry 开发框架
+- Forge 测试框架
+- OpenZeppelin Contracts
+
+### 前端 (Next.js)
+
+- Next.js 15
+- React 19
+- Wagmi v2
+- Viem v2
+- RainbowKit v2
+- TailwindCSS v4
+- DaisyUI v5
+
+## 安装要求
+
+开始之前，您需要安装以下工具：
 
 - [Node (>= v20.18.3)](https://nodejs.org/en/download/)
-- Yarn ([v1](https://classic.yarnpkg.com/en/docs/install/) or [v2+](https://yarnpkg.com/getting-started/install))
+- Yarn ([v1](https://classic.yarnpkg.com/en/docs/install/) 或 [v2+](https://yarnpkg.com/getting-started/install))
 - [Git](https://git-scm.com/downloads)
 
-# Moloch DAO Rage Quit Mechanism - ETH Tech Tree
+## 安装步骤
 
-You are a main contributor to a well known DAO that distributes ETH to builders in the space. Recently there was a proposal to fund a group of hackers with a splotchy past. You vote against the proposal but the majority of the DAO voted in support. Now you are left feeling somewhat disenfranchised with the DAO but you have no way to formally quit. 
-
-## Challenge Description
-You decide that when you start your next DAO you will create a Rage Quit function.
-
-Rage Quit simple means that a member can leave the DAO without leaving behind their share of the treasury. By including a Rage Quit mechanism in your DAO contract it lowers the barriers to become a member because people won't feel locked in if the DAO changes direction over time. Each member of the DAO will have a certain amount of shares assigned to them when they become a member. These shares will entitle them to a certain portion of the ETH holdings of the DAO. 
-
-```
-(Member Shares / Total Shares) x DAO ETH Balance = Members ETH Portion
-```
-
-You challenge starts in `packages/foundry/MolochRageQuit.sol`
-
-### Instructions
-
-Start by creating a contract called `MolochRageQuit`. In the constructor expect to be given a uint parameter representing how many shares to allocate to the deployer address.
-
-Then define the following functions:
-- `propose(address contractToCall, bytes data, uint deadline)` Only members should be able to call this function. Create a proposal that contains a contract address to call, the data with which to call it, and the deadline by which the voting must be completed. Emit an event `ProposalCreated(uint proposalId, address proposer, address contractToCall, bytes dataToCallWith, uint deadline)`.
-- `addMember(address newMember, uint shares)` This method can only be called as a result of a proposal so it shouldn't allow any calls unless they are from its own contract. It accepts the new members address and the amount of shares to allocate to them. It should emit an event when the member is added: `MemberAdded(address newMember)`  
-- `vote(uint proposalId)` This method takes a proposal id and adds votes (based on the amount of shares owned) for the caller. It should revert if called by a non-member, when called by an address that has already voted or if the proposal doesn't exist. It should emit `Voted(uint proposalId, address member)`.
-- `executeProposal(uint proposalId)` Accepts a proposal id and checks if the proposal deadline has passed and if the votes are a majority of members. Revert if those cases are not true. If those cases are true then it should execute the proposal by calling the proposal's contract address with the proposal's data. Then it should emit `ProposalExecuted(uint proposalId)`.
-- `rageQuit()` Should only be allowed to be called by a member. It should take the calling member's shares and divide them by all existing shares. It should send them the portion of ETH that matches their percentage of share ownership and emit `RageQuit(address member, uint returnedETH)`.
-
-And a couple view methods (or mappings if you like):
-- `getProposal(uint proposalId)` Should return a tuple with the following properties of a proposal:  
-        ```
-        (address proposer, address contractAddr, bytes data, uint256 votes, uint256 deadline)
-        ```
-- `isMember(address)` Should receive a member or non members address and return whether that address is a member with a bool value. 
-
-## Testing Your Progress
-Use your skills to build out the above requirements in whatever way you choose. You are encouraged to run tests periodically to visualize your progress.
-
-Run tests using `yarn foundry:test` to run a set of tests against the contract code. Initially you will see build errors but as you complete the requirements you will start to pass tests. If you struggle to understand why some tests are returning errors then you might find it useful to run the command with the extra logging verbosity flag `-vvvv` (`yarn foundry:test -vvvv`) as this will show you very detailed information about where tests are failing. Learn how to read the traces [here](https://book.getfoundry.sh/forge/traces). You can also use the `--match-test "TestName"` flag to only run a single test. Of course you can chain both to include a higher verbosity and only run a specific test by including both flags `yarn foundry:test -vvvv --match-test "TestName"`. You will also see we have included an import of `console2.sol` which allows you to use `console.log()` type functionality inside your contracts to know what a value is at a specific time of execution. You can read more about how to use that at [FoundryBook](https://book.getfoundry.sh/reference/forge-std/console-log).
-
-For a more "hands on" approach you can try testing your contract with the provided front end interface by running the following:
 ```bash
-  yarn chain
+# 克隆项目
+git clone <repository-url>
+
+# 进入项目目录
+cd moloch-rage-quit
+
+# 安装依赖
+yarn install
 ```
-in a second terminal deploy your contract:
+
+### 启动 Foundry 开发环境
+
 ```bash
-  yarn deploy
+# 进入 foundry 目录
+cd packages/foundry
+
+# 编译合约
+forge build
 ```
-in a third terminal start the NextJS front end:
+
+### 启动 Next.js 前端
+
 ```bash
-  yarn start
+# 进入 nextjs 目录
+cd packages/nextjs
+
+# 启动开发服务器
+yarn dev
 ```
 
-## Solved! (Final Steps)
-Once you have a working solution and all the tests are passing your next move is to deploy your lovely contract to a supported testnet. See the list of [supported testnets](https://github.com/BuidlGuidl/eth-tech-tree-backend/blob/12799cc95950ee3bd8d523b8d2d2e2f05f131268/packages/server/utils/config.ts#L21).
+## 项目结构
 
-### Setting up your wallet (if you haven't already)
-First you will need to generate an account. **You can skip this step if you have already created a keystore on your machine. Keystores are located in `~/.foundry/keystores`**
-```bash
-  yarn generate
 ```
-You can optionally give your new account a name be passing it in like so: `yarn generate NAME-FOR-ACCOUNT`. The default is `scaffold-eth-custom`.
-
-You will be prompted for a password to encrypt your newly created keystore. Make sure you choose a [good one](https://xkcd.com/936/) if you intend to use your new account for more than testnet funds.
-
-Now you need to update `packages/foundry/.env` so that `ETH_KEYSTORE_ACCOUNT` = your new account name ("scaffold-eth-custom" if you didn't specify otherwise).
-
-Now you are ready to send some testnet funds to your new account.
-Run the following to view your new address and balances across several networks.
-```bash
-  yarn account
+.
+├── packages
+│   ├── foundry          # 智能合约部分
+│   │   ├── contracts    # Solidity 合约
+│   │   ├── script       # 部署脚本
+│   │   ├── test         # 合约测试
+│   │   └── ...
+│   └── nextjs           # 前端应用
+│       ├── app          # 应用页面
+│       ├── components   # React 组件
+│       ├── hooks        # 自定义钩子
+│       └── ...
+├── README.md
+└── package.json
 ```
-To fund your account on your chosen testnet (e.g., Sepolia), search for a testnet faucet or ask around in onchain developer groups who are usually more than willing to share. Send the funds to your wallet address and run `yarn account` again to verify the funds show in your balance on that network.
 
-### Deploying your contract
-Sepolia is used below as an example. The ETH Tech Tree supports multiple testnets; see the list of [supported testnets](https://github.com/BuidlGuidl/eth-tech-tree-backend/blob/12799cc95950ee3bd8d523b8d2d2e2f05f131268/packages/server/utils/config.ts#L21). Replace `sepolia` with your chosen supported network in the commands.
+## 贡献指南
 
-Once you have confirmed your balance on your chosen network you can run this command to deploy your contract.
-```bash
-  yarn deploy --network sepolia
-```
-Now you need to verify it on the Sepolia Etherscan (or the explorer for your chosen network).
-```bash
-  yarn verify --network sepolia
-```
-Copy your deployed contract address from your console and paste it in at a block explorer for your chosen network. You should see a green checkmark on the "Contract" tab showing that the source code has been verified.
+欢迎任何形式的贡献！请先阅读我们的[贡献指南](CONTRIBUTING.md)。
 
-Now you can return to the ETH Tech Tree CLI, navigate to this challenge in the tree and submit your deployed contract address. Congratulations!
+### 开发流程
 
-## Documentation
+1. Fork 项目
+2. 创建功能分支 (`git checkout -b feature/AmazingFeature`)
+3. 提交更改 (`git commit -m 'Add some AmazingFeature'`)
+4. 推送到分支 (`git push origin feature/AmazingFeature`)
+5. 开启 Pull Request
 
-Visit our [docs](https://docs.scaffoldeth.io) to learn how to start building with Scaffold-ETH 2.
+## 许可证
 
-To know more about its features, check out our [website](https://scaffoldeth.io).
+本项目基于 MIT 许可证 - 查看 [LICENSE](LICENSE) 文件了解详情
 
-## Contributing to Scaffold-ETH 2
+## 鸣谢
 
-We welcome contributions to Scaffold-ETH 2!
-
-Please see [CONTRIBUTING.MD](https://github.com/scaffold-eth/scaffold-eth-2/blob/main/CONTRIBUTING.md) for more information and guidelines for contributing to Scaffold-ETH 2.
+本项目基于 [Scaffold-ETH 2](https://github.com/scaffold-eth/scaffold-eth-2) 构建，感谢其提供的优秀开发模板。
